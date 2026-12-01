@@ -1,10 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useQueries } from '@tanstack/react-query'
-import { Loader2, AlertCircle } from 'lucide-react'
+import { Loader2, AlertCircle, AArrowUp, AArrowDown } from 'lucide-react'
 import { getBookMeta, getSegment } from '../lib/api'
 
 const SEGMENT = 50
+const MIN_FONT = 14
+const MAX_FONT = 28
+const STEP = 2
 
 function ChapterPage() {
   const { bookId, index } = useParams<{ bookId: string; index: string }>()
@@ -20,6 +23,26 @@ function ChapterPage() {
   const initialStart = Math.floor(chapterIndex / SEGMENT) * SEGMENT
   const [start, setStart] = useState(initialStart)
   const [end, setEnd] = useState(initialStart + SEGMENT - 1)
+  const [fontSize, setFontSize] = useState(() => {
+    const saved = Number(localStorage.getItem('fontSize'))
+    return saved >= MIN_FONT && saved <= MAX_FONT ? saved : 18
+  })
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    localStorage.setItem('fontSize', String(fontSize))
+  }, [fontSize])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        e.preventDefault()
+        setMenuOpen((v) => !v)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => {
     if (total > 0) {
@@ -129,7 +152,10 @@ function ChapterPage() {
   }
 
   return (
-    <main className="h-dvh bg-background text-foreground">
+    <main
+      className="h-dvh bg-background text-foreground"
+      onClick={() => setMenuOpen((v) => !v)}
+    >
       <div className="mx-auto flex h-full w-full max-w-3xl flex-col px-4 pt-6 sm:px-6 sm:pt-8">
         {isError && (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
@@ -141,15 +167,16 @@ function ChapterPage() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex-1 overflow-y-auto pb-24 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {chapters.map((ch) => (
             <article
               key={ch.index}
               id={`chapter-${ch.index}`}
-              className="mb-8 text-base leading-loose last:mb-0 sm:text-lg"
+              className="mb-8 leading-loose last:mb-0"
+              style={{ fontSize: `${fontSize}px` }}
             >
-              <h2 className="mb-6 text-center text-xl font-semibold tracking-wide sm:text-2xl">{ch.title}</h2>
+              <h2 className="mb-6 text-center font-semibold tracking-wide" style={{ fontSize: `${fontSize + 4}px` }}>{ch.title}</h2>
               <div className="whitespace-pre-wrap">{ch.content}</div>
             </article>
           ))}
@@ -159,6 +186,30 @@ function ChapterPage() {
               <span>Loading…</span>
             </div>
           )}
+        </div>
+      </div>
+
+      <div
+        className={`fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur transition-transform duration-300 ${menuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-4 px-4 py-3">
+          <button
+            aria-label="Decrease font size"
+            onClick={() => setFontSize((s) => Math.max(MIN_FONT, s - STEP))}
+            disabled={fontSize <= MIN_FONT}
+            className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-40"
+          >
+            <AArrowDown className="size-5" />
+          </button>
+          <button
+            aria-label="Increase font size"
+            onClick={() => setFontSize((s) => Math.min(MAX_FONT, s + STEP))}
+            disabled={fontSize >= MAX_FONT}
+            className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-40"
+          >
+            <AArrowUp className="size-5" />
+          </button>
         </div>
       </div>
     </main>
