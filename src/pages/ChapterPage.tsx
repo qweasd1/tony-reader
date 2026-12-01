@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery, useQueries } from '@tanstack/react-query'
-import { Loader2, AlertCircle, AArrowUp, AArrowDown } from 'lucide-react'
+import { Loader2, AlertCircle, AArrowUp, AArrowDown, Moon, Sun } from 'lucide-react'
 import { getBookMeta, getSegment } from '../lib/api'
 
 const SEGMENT = 50
@@ -28,10 +28,16 @@ function ChapterPage() {
     return saved >= MIN_FONT && saved <= MAX_FONT ? saved : 18
   })
   const [menuOpen, setMenuOpen] = useState(false)
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem('darkMode') === '1')
 
   useEffect(() => {
     localStorage.setItem('fontSize', String(fontSize))
   }, [fontSize])
+
+  useEffect(() => {
+    localStorage.setItem('darkMode', darkMode ? '1' : '0')
+    document.documentElement.classList.toggle('dark', darkMode)
+  }, [darkMode])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -209,6 +215,13 @@ function ChapterPage() {
             className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-40"
           >
             <AArrowUp className="size-5" />
+          </button>
+          <button
+            aria-label="Toggle dark mode"
+            onClick={() => setDarkMode((v) => !v)}
+            className="rounded-lg border border-border p-2 hover:bg-muted"
+          >
+            {darkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </button>
         </div>
       </div>
