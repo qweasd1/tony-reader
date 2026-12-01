@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useQuery, useQueries } from '@tanstack/react-query'
-import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react'
+import { Loader2, AlertCircle } from 'lucide-react'
 import { getBookMeta, getSegment } from '../lib/api'
 
 const SEGMENT = 50
@@ -129,16 +129,8 @@ function ChapterPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-background text-foreground">
-      <div className="mx-auto w-full max-w-3xl px-4 py-2 sm:px-6 sm:py-4">
-        <Link
-          to={`/${encodeURIComponent(bookId!)}`}
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="size-4" />
-          Back to chapters
-        </Link>
-
+    <main className="h-dvh bg-background text-foreground">
+      <div className="mx-auto flex h-full w-full max-w-3xl flex-col px-4 pt-6 sm:px-6 sm:pt-8">
         {isError && (
           <div className="flex flex-col items-center gap-3 py-10 text-center">
             <AlertCircle className="size-7 text-destructive" />
@@ -149,7 +141,7 @@ function ChapterPage() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="max-h-[calc(100dvh-4rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {chapters.map((ch) => (
             <article
