@@ -34,6 +34,11 @@ def split_book(src: Path) -> int:
         (out_dir / f"{i}.json").write_text(
             json.dumps(chunk, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+
+    book_meta = [{"index": i, "title": c["title"]} for i, c in enumerate(chapters)]
+    (out_dir / "book_meta.json").write_text(
+        json.dumps(book_meta, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
     return len(chapters)
 
 def main() -> None:

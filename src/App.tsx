@@ -1,7 +1,57 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { Loader2, AlertCircle } from 'lucide-react'
+import { getBooks } from './lib/api'
+
 function App() {
+  const { data: books, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['books'],
+    queryFn: getBooks,
+  })
+
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
-      <h1 className="text-4xl font-bold tracking-tight">tony-reader</h1>
+    <main className="min-h-dvh bg-background text-foreground">
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+        <header className="mb-6 sm:mb-10">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-4xl">老王读书</h1>
+        </header>
+
+        {isLoading && (
+          <div className="flex items-center justify-center gap-2 py-20 text-muted-foreground">
+            <Loader2 className="size-5 animate-spin" />
+            <span>Loading books…</span>
+          </div>
+        )}
+
+        {isError && (
+          <div className="flex flex-col items-center gap-3 py-20 text-center">
+            <AlertCircle className="size-7 text-destructive" />
+            <p className="max-w-xs text-sm text-muted-foreground">{(error as Error).message}</p>
+            <button
+              onClick={() => refetch()}
+              className="rounded-lg border border-border px-4 py-2 text-sm hover:bg-muted"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {books && (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+            {books.map((book) => (
+              <li key={book.bookId}>
+                <Link
+                  to={`/${encodeURIComponent(book.bookId)}`}
+                  className="block rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md sm:p-6"
+                >
+                  <h2 className="text-base font-semibold leading-snug sm:text-lg">{book.title}</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">{book.author}</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </main>
   )
 }
