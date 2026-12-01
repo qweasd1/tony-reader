@@ -55,9 +55,13 @@ function BookPage() {
         {chapters && (
           <ol className="max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border">
             {chapters.map((ch) => (
-              <li key={ch.index} className="px-4 py-3 text-sm sm:px-5 sm:text-base">
-                <span className="mr-2 text-muted-foreground">{ch.index + 1}.</span>
-                {ch.title}
+              <li key={ch.index}>
+                <Link
+                  to={`/${encodeURIComponent(bookId!)}/${ch.index}`}
+                  className="block px-4 py-3 text-sm hover:bg-muted sm:px-5 sm:text-base"
+                >
+                  {ch.title}
+                </Link>
               </li>
             ))}
           </ol>

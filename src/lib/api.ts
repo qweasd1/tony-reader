@@ -31,3 +31,13 @@ export interface ChapterMeta {
 export async function getBookMeta(bookId: string): Promise<ChapterMeta[]> {
   return fetchJson<ChapterMeta[]>(`books/${encodeURIComponent(bookId)}/book_meta.json`)
 }
+
+export interface Chapter {
+  title: string
+  content: string
+}
+
+export async function getSegment(bookId: string, index: number): Promise<Chapter[]> {
+  const start = Math.floor(index / 50) * 50
+  return fetchJson<Chapter[]>(`books/${encodeURIComponent(bookId)}/${start}.json`)
+}
