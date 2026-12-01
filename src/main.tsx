@@ -7,6 +7,16 @@ import App from './App.tsx'
 import BookPage from './pages/BookPage.tsx'
 import ChapterPage from './pages/ChapterPage.tsx'
 
+// Restore SPA route from 404.html redirect
+const params = new URLSearchParams(window.location.search)
+const p = params.get('p')
+if (p) {
+  const s = params.get('s')
+  const h = params.get('h')
+  const newUrl = '/tony-reader/' + p + (s ? decodeURIComponent(s) : '') + (h ? decodeURIComponent(h) : '')
+  window.history.replaceState(null, '', newUrl)
+}
+
 const queryClient = new QueryClient()
 
 createRoot(document.getElementById('root')!).render(

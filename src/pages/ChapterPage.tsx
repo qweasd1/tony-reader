@@ -130,7 +130,7 @@ function ChapterPage() {
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-6">
         <Link
           to={`/${encodeURIComponent(bookId!)}`}
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -149,7 +149,7 @@ function ChapterPage() {
         <div
           ref={scrollRef}
           onScroll={handleScroll}
-          className="max-h-[calc(100dvh-8rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="max-h-[calc(100dvh-5rem)] overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {chapters.map((ch) => (
             <article

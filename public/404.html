@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>老王读书</title>
+    <script>
+      // Redirect to the SPA with the original path encoded in the query string
+      var path = window.location.pathname;
+      var base = '/tony-reader/';
+      var route = path.startsWith(base) ? path.slice(base.length) : path.replace(/^\//, '');
+      var search = window.location.search;
+      var hash = window.location.hash;
+      window.location.replace(base + '?p=' + encodeURIComponent(route) + (search ? '&s=' + encodeURIComponent(search) : '') + (hash ? '&h=' + encodeURIComponent(hash) : ''));
+    </script>
+  </head>
+  <body></body>
+</html>
