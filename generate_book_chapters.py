@@ -13,12 +13,12 @@ def split_book(src: Path) -> int:
     text = src.read_bytes().decode("gbk")
     text = text.replace("\r\n", "\n").replace("\r", "\n")
 
-    pattern = re.compile(r"^(第\d+章[^\n]*)$", re.M)
+    pattern = re.compile(r"^(第\d+章)([^\n]*)$", re.M)
     matches = list(pattern.finditer(text))
 
     chapters = []
     for i, m in enumerate(matches):
-        title = m.group(1).strip()
+        title = (m.group(1) + " " + m.group(2).strip()).strip()
         start = m.end()
         end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
         content = text[start:end].strip("\n").strip()
