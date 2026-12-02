@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueries } from '@tanstack/react-query'
 import { Loader2, AlertCircle, AArrowUp, AArrowDown, Moon, Sun } from 'lucide-react'
 import { getBookMeta, getSegment } from '../lib/api'
@@ -12,6 +12,7 @@ const STEP = 2
 function ChapterPage() {
   const { bookId, index } = useParams<{ bookId: string; index: string }>()
   const chapterIndex = Number(index)
+  const navigate = useNavigate()
 
   const { data: chaptersMeta, isLoading: metaLoading, isError: metaError, error: metaErr, refetch: refetchMeta } = useQuery({
     queryKey: ['bookMeta', bookId],
@@ -20,6 +21,8 @@ function ChapterPage() {
   })
 
   const total = chaptersMeta?.length ?? 0
+  const [activeIndex, setActiveIndex] = useState(chapterIndex)
+  const currentTitle = chaptersMeta?.find((c) => c.index === activeIndex)?.title ?? ''
   const initialStart = Math.floor(chapterIndex / SEGMENT) * SEGMENT
   const [start, setStart] = useState(initialStart)
   const [end, setEnd] = useState(initialStart + SEGMENT - 1)
@@ -33,6 +36,14 @@ function ChapterPage() {
   useEffect(() => {
     localStorage.setItem('fontSize', String(fontSize))
   }, [fontSize])
+
+  useEffect(() => {
+    if (bookId && !Number.isNaN(activeIndex)) {
+      localStorage.setItem(`lastRead:${bookId}`, String(activeIndex))
+      localStorage.setItem('lastReadBook', JSON.stringify({ bookId, at: Date.now() }))
+      localStorage.setItem('lastPage', JSON.stringify({ type: 'chapter', bookId, index: activeIndex, at: Date.now() }))
+    }
+  }, [bookId, activeIndex])
 
   useEffect(() => {
     localStorage.setItem('darkMode', darkMode ? '1' : '0')
@@ -105,7 +116,18 @@ function ChapterPage() {
     prevScrollHeight.current = el.scrollHeight
   }, [start, chapters])
 
-  // Scroll to target chapter on first load (no animation)
+  // Reset window and scroll to target chapter when chapter changes
+  useEffect(() => {
+    const newStart = Math.floor(chapterIndex / SEGMENT) * SEGMENT
+    setStart(newStart)
+    setEnd(newStart + SEGMENT - 1)
+    setActiveIndex(chapterIndex)
+    prevChapterCount.current = 0
+    prevStart.current = newStart
+    prevScrollHeight.current = 0
+  }, [chapterIndex])
+
+  // Scroll to target chapter (no animation)
   useEffect(() => {
     if (chapters.length > 0 && prevChapterCount.current === 0) {
       const el = document.getElementById(`chapter-${chapterIndex}`)
@@ -129,6 +151,24 @@ function ChapterPage() {
     } else if (nearTop && start > 0) {
       prevScrollHeight.current = el.scrollHeight
       setStart((s) => Math.max(0, s - SEGMENT))
+    }
+    // Determine active chapter from scroll position
+    const containerTop = el.getBoundingClientRect().top
+    let current = chapters[0]?.index ?? activeIndex
+    const mid = containerTop + el.clientHeight / 2
+    for (const ch of chapters) {
+      const node = document.getElementById(`chapter-${ch.index}`)
+      if (!node) continue
+      const title = node.querySelector('h2')
+      const titleRect = title ? title.getBoundingClientRect() : node.getBoundingClientRect()
+      if (titleRect.top <= mid) current = ch.index
+    }
+    if (current !== activeIndex) {
+      setActiveIndex(current)
+      const url = `${import.meta.env.BASE_URL}${encodeURIComponent(bookId!)}/${current}`
+      if (window.location.pathname !== url) {
+        window.history.replaceState(null, '', url)
+      }
     }
   }
 
@@ -196,15 +236,38 @@ function ChapterPage() {
       </div>
 
       <div
-        className={`fixed inset-x-0 bottom-0 z-10 border-t border-border bg-background/95 backdrop-blur transition-transform duration-300 ${menuOpen ? 'translate-y-0' : 'translate-y-full'}`}
+        className={`fixed inset-x-0 bottom-0 z-10 border-t-2 border-primary/40 bg-card/95 backdrop-blur-md shadow-[0_-12px_40px_rgba(0,0,0,0.28)] transition-transform duration-300 ${menuOpen ? 'translate-y-0' : 'translate-y-full'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-4 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-2 border-b border-border/70 bg-secondary/60 px-4 py-2">
+          <button
+            onClick={() => navigate(`/${encodeURIComponent(bookId!)}/${activeIndex - 1}`)}
+            disabled={activeIndex <= 0}
+            className="rounded-lg border border-primary/30 bg-background px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:hover:bg-background disabled:hover:text-primary"
+          >
+            前一章
+          </button>
+          <div className="flex-1 truncate text-center text-sm font-semibold text-primary">{currentTitle}</div>
+          <button
+            onClick={() => navigate(`/${encodeURIComponent(bookId!)}/${activeIndex + 1}`)}
+            disabled={activeIndex >= total - 1}
+            className="rounded-lg border border-primary/30 bg-background px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary hover:text-primary-foreground disabled:opacity-40 disabled:hover:bg-background disabled:hover:text-primary"
+          >
+            下一章
+          </button>
+        </div>
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-center gap-3 px-4 py-3">
+          <button
+            onClick={() => navigate(`/${encodeURIComponent(bookId!)}`)}
+            className="rounded-lg border border-primary/30 bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            返回目录
+          </button>
           <button
             aria-label="Decrease font size"
             onClick={() => setFontSize((s) => Math.max(MIN_FONT, s - STEP))}
             disabled={fontSize <= MIN_FONT}
-            className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-40"
+            className="rounded-lg border border-border bg-background p-2 hover:bg-muted disabled:opacity-40"
           >
             <AArrowDown className="size-5" />
           </button>
@@ -212,14 +275,14 @@ function ChapterPage() {
             aria-label="Increase font size"
             onClick={() => setFontSize((s) => Math.min(MAX_FONT, s + STEP))}
             disabled={fontSize >= MAX_FONT}
-            className="rounded-lg border border-border p-2 hover:bg-muted disabled:opacity-40"
+            className="rounded-lg border border-border bg-background p-2 hover:bg-muted disabled:opacity-40"
           >
             <AArrowUp className="size-5" />
           </button>
           <button
             aria-label="Toggle dark mode"
             onClick={() => setDarkMode((v) => !v)}
-            className="rounded-lg border border-border p-2 hover:bg-muted"
+            className="rounded-lg border border-border bg-background p-2 hover:bg-muted"
           >
             {darkMode ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </button>

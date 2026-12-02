@@ -1,6 +1,7 @@
+import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Loader2, AlertCircle } from 'lucide-react'
+import { ArrowLeft, Loader2, AlertCircle, Play } from 'lucide-react'
 import { getBookMeta, getBooks } from '../lib/api'
 
 function BookPage() {
@@ -13,6 +14,32 @@ function BookPage() {
     queryFn: () => getBookMeta(bookId!),
     enabled: !!bookId,
   })
+
+  const listRef = useRef<HTMLOListElement>(null)
+  const scrolled = useRef(false)
+  const [lastRead, setLastRead] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (!bookId) return
+    localStorage.setItem('lastPage', JSON.stringify({ type: 'book', bookId, at: Date.now() }))
+    const raw = localStorage.getItem(`lastRead:${bookId}`)
+    const n = raw === null ? NaN : Number(raw)
+    setLastRead(Number.isFinite(n) && n >= 0 ? n : null)
+  }, [bookId])
+
+  useEffect(() => {
+    if (!chapters || scrolled.current || !bookId) return
+    const last = Number(localStorage.getItem(`lastRead:${bookId}`))
+    if (!Number.isFinite(last) || last < 0) return
+    const list = listRef.current
+    const el = list?.querySelector(`[data-index="${last}"]`) as HTMLElement | null
+    if (list && el) {
+      const listRect = list.getBoundingClientRect()
+      const elRect = el.getBoundingClientRect()
+      list.scrollTop += elRect.top - listRect.top - list.clientHeight / 2 + el.clientHeight / 2
+      scrolled.current = true
+    }
+  }, [chapters, bookId])
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
@@ -52,10 +79,20 @@ function BookPage() {
           </div>
         )}
 
+        {lastRead !== null && chapters?.find((c) => c.index === lastRead) && (
+          <Link
+            to={`/${encodeURIComponent(bookId!)}/${lastRead}`}
+            className="mb-4 inline-flex items-center gap-2 rounded-lg border border-primary/30 bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            <Play className="size-4" />
+            继续阅读：{chapters.find((c) => c.index === lastRead)?.title}
+          </Link>
+        )}
+
         {chapters && (
-          <ol className="max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border">
+          <ol ref={listRef} className="max-h-[70vh] overflow-y-auto rounded-xl border border-border bg-card divide-y divide-border">
             {chapters.map((ch) => (
-              <li key={ch.index}>
+              <li key={ch.index} data-index={ch.index}>
                 <Link
                   to={`/${encodeURIComponent(bookId!)}/${ch.index}`}
                   className="block px-4 py-3 text-sm hover:bg-muted sm:px-5 sm:text-base"

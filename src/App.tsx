@@ -1,13 +1,35 @@
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { getBooks } from './lib/api'
 
 function App() {
+  const navigate = useNavigate()
   const { data: books, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['books'],
     queryFn: getBooks,
   })
+
+  useEffect(() => {
+    try {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone === true
+      if (!isStandalone) return
+      const key = 'pwaRedirectDone'
+      if (sessionStorage.getItem(key)) return
+      sessionStorage.setItem(key, '1')
+      const raw = localStorage.getItem('lastPage')
+      if (!raw) return
+      const parsed = JSON.parse(raw) as { type: string; bookId: string; index?: number }
+      if (parsed?.type !== 'chapter' || !parsed.bookId) return
+      const idx = Number(parsed.index)
+      if (!Number.isFinite(idx) || idx < 0) return
+      navigate(`/${encodeURIComponent(parsed.bookId)}/${idx}`, { replace: true })
+    } catch {
+      // ignore
+    }
+  }, [navigate])
+
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
