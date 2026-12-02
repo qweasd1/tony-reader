@@ -21,10 +21,14 @@ function App() {
       const raw = localStorage.getItem('lastPage')
       if (!raw) return
       const parsed = JSON.parse(raw) as { type: string; bookId: string; index?: number }
-      if (parsed?.type !== 'chapter' || !parsed.bookId) return
-      const idx = Number(parsed.index)
-      if (!Number.isFinite(idx) || idx < 0) return
-      navigate(`/${encodeURIComponent(parsed.bookId)}/${idx}`, { replace: true })
+      if (!parsed?.bookId) return
+      if (parsed.type === 'chapter') {
+        const idx = Number(parsed.index)
+        if (!Number.isFinite(idx) || idx < 0) return
+        navigate(`/${encodeURIComponent(parsed.bookId)}/${idx}`, { replace: true })
+      } else if (parsed.type === 'book') {
+        navigate(`/${encodeURIComponent(parsed.bookId)}`, { replace: true })
+      }
     } catch {
       // ignore
     }
