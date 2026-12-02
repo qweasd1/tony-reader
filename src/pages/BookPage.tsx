@@ -22,6 +22,7 @@ function BookPage() {
   useEffect(() => {
     if (!bookId) return
     localStorage.setItem('lastPage', JSON.stringify({ type: 'book', bookId, at: Date.now() }))
+    localStorage.setItem(`lastReadAt:${bookId}`, String(Date.now()))
     const raw = localStorage.getItem(`lastRead:${bookId}`)
     const n = raw === null ? NaN : Number(raw)
     setLastRead(Number.isFinite(n) && n >= 0 ? n : null)

@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect, useMemo } from 'react'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { Loader2, AlertCircle } from 'lucide-react'
-import { getBooks } from './lib/api'
+import { getBookMeta, getBooks } from './lib/api'
 
 function App() {
   const navigate = useNavigate()
@@ -10,6 +10,37 @@ function App() {
     queryKey: ['books'],
     queryFn: getBooks,
   })
+
+  const lastReadMap = useMemo(() => {
+    const map = new Map<string, number | null>()
+    for (const b of books ?? []) {
+      const raw = localStorage.getItem(`lastRead:${b.bookId}`)
+      const n = raw === null ? NaN : Number(raw)
+      map.set(b.bookId, Number.isFinite(n) && n >= 0 ? n : null)
+    }
+    return map
+  }, [books])
+
+  const metaQueries = useQueries({
+    queries: (books ?? []).map((b) => ({
+      queryKey: ['bookMeta', b.bookId],
+      queryFn: () => getBookMeta(b.bookId),
+      enabled: lastReadMap.get(b.bookId) !== null && lastReadMap.get(b.bookId) !== undefined,
+      staleTime: 60_000,
+    })),
+  })
+
+  const sortedBooks = useMemo(() => {
+    if (!books) return books
+    const key = (bookId: string): number => {
+      const raw = localStorage.getItem(`lastReadAt:${bookId}`)
+      const n = raw === null ? NaN : Number(raw)
+      if (Number.isFinite(n)) return n
+      const last = localStorage.getItem(`lastRead:${bookId}`)
+      return last !== null && Number.isFinite(Number(last)) ? 0 : -1
+    }
+    return [...books].sort((a, b) => key(b.bookId) - key(a.bookId))
+  }, [books])
 
   useEffect(() => {
     try {
@@ -62,19 +93,39 @@ function App() {
           </div>
         )}
 
-        {books && (
+        {sortedBooks && (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-            {books.map((book) => (
-              <li key={book.bookId}>
-                <Link
-                  to={`/${encodeURIComponent(book.bookId)}`}
-                  className="block rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md sm:p-6"
-                >
-                  <h2 className="text-base font-semibold leading-snug sm:text-lg">{book.title}</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">{book.author}</p>
-                </Link>
-              </li>
-            ))}
+            {sortedBooks.map((book) => {
+              const idx = lastReadMap.get(book.bookId)
+              const meta = metaQueries[(books ?? []).findIndex((b) => b.bookId === book.bookId)]?.data
+              const chapter = idx != null && meta ? meta.find((c) => c.index === idx) : undefined
+              return (
+                <li key={book.bookId}>
+                  <div className="relative block rounded-xl border border-border bg-card p-4 transition-shadow hover:shadow-md sm:p-6">
+                    <Link
+                      to={`/${encodeURIComponent(book.bookId)}`}
+                      className="block"
+                    >
+                      <h2 className="text-base font-semibold leading-snug sm:text-lg">{book.title}</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">{book.author}</p>
+                      {idx != null && (
+                        <p className="mt-2 truncate text-xs text-primary">
+                          {chapter?.title ?? `第 ${idx + 1} 章`}
+                        </p>
+                      )}
+                    </Link>
+                    {idx != null && (
+                      <Link
+                        to={`/${encodeURIComponent(book.bookId)}/${idx}`}
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition-opacity hover:opacity-90"
+                      >
+                        继续阅读
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         )}
       </div>

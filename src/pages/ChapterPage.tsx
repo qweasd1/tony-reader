@@ -40,6 +40,7 @@ function ChapterPage() {
   useEffect(() => {
     if (bookId && !Number.isNaN(activeIndex)) {
       localStorage.setItem(`lastRead:${bookId}`, String(activeIndex))
+      localStorage.setItem(`lastReadAt:${bookId}`, String(Date.now()))
       localStorage.setItem('lastReadBook', JSON.stringify({ bookId, at: Date.now() }))
       localStorage.setItem('lastPage', JSON.stringify({ type: 'chapter', bookId, index: activeIndex, at: Date.now() }))
     }
